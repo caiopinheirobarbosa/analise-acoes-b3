@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análise de Ações B3 - IA Avançada com LLM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="b3-stocks-database-expanded.js"></script>
+    <script src="finance-api-integration.js"></script>
+    <script src="ai-analysis-engine.js"></script>
+    <script src="finance-llm-integration.js"></script>
+    <style>
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .loading { 
+            border: 3px solid #f3f3f3; 
+            border-top: 3px solid #3498db; 
+            border-radius: 50%; 
+            width: 30px; 
+            height: 30px; 
+            animation: spin 1s linear infinite; 
+            margin: 0 auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .search-suggestion {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .search-suggestion::-webkit-scrollbar {
+            width: 6px;
+        }
+        .search-suggestion::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 3px;
+        }
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: bold;
+            color: white;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+        <!-- Header -->
+        <header class="bg-gradient-to-r from-purple-600 to-blue-600 text-white p-6 rounded-lg mb-6 shadow-lg">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold">🤖 Análise de Ações B3</h1>
+                    <p class="text-purple-100">IA Avançada com OpenAI GPT-4</p>
+                </div>
+                <div class="text-right">
+                    <a href="index.html" class="bg-white/20 px-4 py-2 rounded-lg hover:bg-white/30 transition">
+                        ← Voltar
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <!-- Search Section -->
+        <div class="bg-white p-6 rounded-lg shadow mb-6">
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Buscar Empresa ou Ticker</label>
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        placeholder="Digite o ticker (PETR4) ou nome da empresa (Petrobras)..."
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    >
+                    <div id="searchSuggestions" class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg hidden search-suggestion">
+                    </div>
+                </div>
+            </div>
+            <button 
+                onclick="analyzeWithEnhancedAI()" 
+                class="w-full bg-purple-600 text-white py-3 rounded-lg hover:bg-purple-700 transition font-semibold"
+            >
+                🤖 Analisar com IA Avançada
+            </button>
+        </div>
+
+        <!-- Loading -->
+        <div id="loadingSection" class="hidden bg-white p-8 rounded-lg shadow mb-6">
+            <div class="text-center">
+                <div class="loading"></div>
+                <p class="mt-4 text-gray-600">🤖 Executando análise avançada...</p>
+                <p class="text-sm text-gray-500">Isso pode levar alguns segundos</p>
+            </div>
+        </div>
+
+        <!-- Error -->
+        <div id="errorSection" class="hidden bg-red-50 border border-red-200 p-6 rounded-lg mb-6">
+            <div class="text-red-800">
+                <h3 class="font-bold mb-2">❌ Erro na Análise</h3>
+                <p id="errorMessage"></p>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="resultsSection" class="hidden">
+            <!-- Score Circle -->
+            <div class="bg-white p-6 rounded-lg shadow mb-6">
+                <h2 class="text-2xl font-bold mb-4 text-center">📊 Score de Análise</h2>
+                <div id="scoreCircle" class="score-circle bg-green-500">
+                    <span id="scoreValue">0%</span>
+                </div>
+                <div class="text-center mt-4">
+                    <p id="recommendation" class="text-lg font-semibold"></p>
+                    <p id="confidence" class="text-sm text-gray-600"></p>
+                </div>
+            </div>
+
+            <!-- Key Insights -->
+            <div class="bg-white p-6 rounded-lg shadow mb-6">
+                <h3 class="text-xl font-bold mb-4">💡 Insights Principais</h3>
+                <div id="keyInsights" class="space-y-2"></div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="bg-white rounded-lg shadow">
+                <div class="border-b border-gray-200">
+                    <nav class="flex space-x-8 px-6">
+                        <button onclick="showTab('overview')" class="tab-btn py-4 px-1 border-b-2 font-medium text-sm border-purple-500 text-purple-600">
+                            📊 Visão Geral
+                        </button>
+                        <button onclick="showTab('fundamental')" class="tab-btn py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                            🏦 Fundamental
+                        </button>
+                        <button onclick="showTab('technical')" class="tab-btn py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                            📈 Técnico
+                        </button>
+                        <button onclick="showTab('risk')" class="tab-btn py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                            ⚠️ Risco
+                        </button>
+                        <button onclick="showTab('llm')" class="tab-btn py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                            🤖 LLM
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- Tab Content -->
+                <div class="p-6">
+                    <div id="overviewTab" class="tab-content active">
+                        <h3 class="text-lg font-semibold mb-4">📊 Visão Geral da Análise</h3>
+                        <div id="overviewContent"></div>
+                    </div>
+                    <div id="fundamentalTab" class="tab-content">
+                        <h3 class="text-lg font-semibold mb-4">🏦 Análise Fundamentalista</h3>
+                        <div id="fundamentalContent"></div>
+                    </div>
+                    <div id="technicalTab" class="tab-content">
+                        <h3 class="text-lg font-semibold mb-4">📈 Análise Técnica</h3>
+                        <div id="technicalContent"></div>
+                    </div>
+                    <div id="riskTab" class="tab-content">
+                        <h3 class="text-lg font-semibold mb-4">⚠️ Análise de Risco</h3>
+                        <div id="riskContent"></div>
+                    </div>
+                    <div id="llmTab" class="tab-content">
+                        <h3 class="text-lg font-semibold mb-4">🤖 Análise com IA Avançada</h3>
+                        <div id="llmContent"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let aiEngine;
+        let llmEngine;
+        let currentStock = null;
+        let currentData = null;
+        let currentAIAnalysis = null;
+
+        // Initialize AI Engine
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Iniciando página de análise IA com LLM...');
+            
+            // Inicializar engines
+            aiEngine = new AIAnalysisEngine();
+            
+            // Inicializar LLM Integration
+            const llmConfig = {
+                openai: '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',
+                defaultProvider: 'openai'
+            };
+            
+            try {
+                llmEngine = new FinanceLLMIntegration(llmConfig);
+                console.log('✅ LLM Engine inicializado com OpenAI GPT-4');
+            } catch (error) {
+                console.error('❌ Erro ao inicializar LLM Engine:', error);
+                console.log('🔄 Usando apenas análise tradicional');
+            }
+            
+            setupSearchListeners();
+        });
+
+        // Setup search listeners
+        function setupSearchListeners() {
+            const searchInput = document.getElementById('searchInput');
+            const suggestions = document.getElementById('searchSuggestions');
+            
+            searchInput.addEventListener('input', function() {
+                const query = this.value.trim();
+                if (query.length > 0) {
+                    searchStocks(query);
+                } else {
+                    suggestions.classList.add('hidden');
+                }
+            });
+            
+            searchInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    analyzeWithEnhancedAI();
+                }
+            });
+            
+            document.addEventListener('click', function(e) {
+                if (!searchInput.contains(e.target) && !suggestions.contains(e.target)) {
+                    suggestions.classList.add('hidden');
+                }
+            });
+        }
+
+        // Search stocks
+        function searchStocks(query) {
+            const suggestions = document.getElementById('searchSuggestions');
+            
+            // Search by ticker
+            const tickerMatch = B3_STOCKS_DATABASE_EXPANDED.filter(stock => 
+                stock.ticker.toLowerCase().includes(query.toLowerCase())
+            ).slice(0, 5);
+            
+            // Search by name
+            const nameMatch = Object.values(B3_STOCKS_DATABASE_EXPANDED).filter(stock => 
+                stock.name.toLowerCase().includes(query.toLowerCase())
+            ).slice(0, 5);
+            
+            // Combine results
+            const allResults = [...tickerMatch, ...nameMatch].slice(0, 10);
+            
+            if (allResults.length === 0) {
+                suggestions.innerHTML = '<div class="p-3 text-gray-500">Nenhuma empresa encontrada</div>';
+                suggestions.classList.remove('hidden');
+                return;
+            }
+            
+            suggestions.innerHTML = allResults.map(stock => `
+                <div class="p-3 hover:bg-gray-50 cursor-pointer border-b last:border-b-0" onclick="selectStock('${stock.ticker}')">
+                    <div class="font-semibold text-purple-600">${stock.ticker}</div>
+                    <div class="text-sm text-gray-600">${stock.name}</div>
+                    <div class="text-xs text-gray-500">${stock.sector}</div>
+                </div>
+            `).join('');
+            
+            suggestions.classList.remove('hidden');
+        }
+
+        // Select stock
+        function selectStock(ticker) {
+            document.getElementById('searchInput').value = ticker;
+            document.getElementById('searchSuggestions').classList.add('hidden');
+            analyzeWithEnhancedAI();
+        }
+
+        // Tab functions
+        function showTab(tabName) {
+            // Hide all tabs
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            // Remove active state from all buttons
+            const buttons = document.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('border-purple-500', 'text-purple-600');
+                btn.classList.add('border-transparent', 'text-gray-500');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            
+            // Add active state to clicked button
+            event.target.classList.remove('border-transparent', 'text-gray-500');
+            event.target.classList.add('border-purple-500', 'text-purple-600');
+        }
+
+        // Enhanced analysis with LLM
+        async function analyzeWithEnhancedAI() {
+            const ticker = document.getElementById('searchInput').value.trim().toUpperCase();
+            
+            if (!ticker) {
+                showError('Digite um ticker ou nome da empresa');
+                return;
+            }
+
+            showLoading();
+            hideError();
+            hideResults();
+
+            try {
+                console.log(`🚀 Iniciando análise IA avançada para ${ticker}...`);
+                
+                // Get stock info from database
+                const stockInfo = B3_STOCKS_DATABASE_EXPANDED[ticker];
+                if (!stockInfo) {
+                    showError(`Empresa não encontrada: ${ticker}`);
+                    hideLoading();
+                    return;
+                }
+
+                // Fetch real data
+                console.log('📡 Buscando dados financeiros...');
+                const realData = await FinanceAPI.fetchRealStockData(ticker);
+                
+                // Combine with database info
+                const combinedData = {
+                    ...stockInfo,
+                    ...realData,
+                    ticker: ticker
+                };
+
+                console.log('🤖 Executando análise com LLM...');
+                let analysis;
+                
+                if (llmEngine) {
+                    // Use enhanced AI Engine with LLM
+                    const enhancedEngine = new EnhancedAIEngine({
+                        openai: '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',
+                        defaultProvider: 'openai'
+                    });
+                    
+                    analysis = await enhancedEngine.analyzeCompany(ticker, combinedData);
+                    console.log('✅ Análise com LLM concluída');
+                } else {
+                    // Fallback to traditional analysis
+                    analysis = await aiEngine.analyzeCompany(ticker, combinedData);
+                    console.log('✅ Análise tradicional concluída (fallback)');
+                }
+
+                // Update global variables
+                currentStock = ticker;
+                currentData = combinedData;
+                currentAIAnalysis = analysis;
+
+                // Display results
+                displayEnhancedResults(analysis);
+                hideLoading();
+                showResults();
+                
+                console.log('✅ Análise IA avançada concluída com sucesso');
+
+            } catch (error) {
+                console.error('❌ Erro na análise IA avançada:', error);
+                showError('Erro na análise: ' + error.message);
+                hideLoading();
+            }
+        }
+
+        // Display enhanced results
+        function displayEnhancedResults(analysis) {
+            // Update score circle
+            updateScoreCircle(analysis.combinedScore.overall);
+            
+            // Update recommendation
+            updateRecommendation(analysis.recommendation);
+            
+            // Update key insights
+            updateKeyInsights(analysis.keyInsights);
+            
+            // Update tabs content
+            updateOverviewTab(analysis);
+            updateFundamentalTab(analysis.analyses.fundamental);
+            updateTechnicalTab(analysis.analyses.technical);
+            updateRiskTab(analysis.analyses.risk);
+            updateLLMTab(analysis.llmAnalysis);
+        }
+
+        // Update score circle
+        function updateScoreCircle(score) {
+            const scoreCircle = document.getElementById('scoreCircle');
+            const scoreValue = document.getElementById('scoreValue');
+            
+            const percentage = Math.round(score * 100);
+            scoreValue.textContent = percentage + '%';
+            
+            // Update color based on score
+            if (score >= 0.8) {
+                scoreCircle.className = 'score-circle bg-green-500';
+            } else if (score >= 0.6) {
+                scoreCircle.className = 'score-circle bg-blue-500';
+            } else if (score >= 0.4) {
+                scoreCircle.className = 'score-circle bg-yellow-500';
+            } else {
+                scoreCircle.className = 'score-circle bg-red-500';
+            }
+        }
+
+        // Update recommendation
+        function updateRecommendation(recommendation) {
+            const recElement = document.getElementById('recommendation');
+            const confElement = document.getElementById('confidence');
+            
+            const actionMap = {
+                'STRONG_BUY': '🚀 COMPRA FORTE',
+                'BUY': '📈 COMPRAR',
+                'HOLD': '⏸️ MANTER',
+                'SELL': '📉 VENDER'
+            };
+            
+            const confidenceMap = {
+                'high': '🔒 Alta confiança',
+                'medium': '🔍 Confiança média',
+                'low': '⚠️ Baixa confiança'
+            };
+            
+            recElement.textContent = actionMap[recommendation.action] || recommendation.action;
+            confElement.textContent = confidenceMap[recommendation.confidence] || recommendation.confidence;
+        }
+
+        // Update key insights
+        function updateKeyInsights(insights) {
+            const container = document.getElementById('keyInsights');
+            container.innerHTML = insights.map(insight => `
+                <div class="flex items-start space-x-2">
+                    <span class="text-green-500 mt-1">✅</span>
+                    <span class="text-gray-700">${insight}</span>
+                </div>
+            `).join('');
+        }
+
+        // Update tabs
+        function updateOverviewTab(analysis) {
+            const content = document.getElementById('overviewContent');
+            content.innerHTML = `
+                <div class="space-y-4">
+                    <div>
+                        <h4 class="font-semibold">📊 Score Geral</h4>
+                        <p>${Math.round(analysis.combinedScore.overall * 100)}%</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold">🎯 Preço Alvo</h4>
+                        <p>R$ ${analysis.recommendation.targetPrice.toFixed(2)}</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold">📈 Potencial</h4>
+                        <p>${analysis.recommendation.potential > 0 ? '+' : ''}${analysis.recommendation.potential}%</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold">⏰ Tempo</h4>
+                        <p>${analysis.recommendation.timeframe}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateFundamentalTab(analysis) {
+            const content = document.getElementById('fundamentalContent');
+            content.innerHTML = `
+                <div class="space-y-4">
+                    <div>
+                        <h4 class="font-semibold">📊 Score Fundamental</h4>
+                        <p>${Math.round(analysis.score * 100)}%</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold">💰 Avaliação</h4>
+                        <p>${analysis.valuation}</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold">📈 Rentabilidade</h4>
+                        <p>${analysis.profitability}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateTechnicalTab(analysis) {
+            const content = document.getElementById('technicalContent');
+            content.innerHTML = `
+                <div class="space-y-4">
+                    <div>
+                        <h4 class="font-semibold">📊 Score Técnico</h4>
+                        <p>${Math.round(analysis.score * 100)}%</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold">📈 Tendência</h4>
+                        <p>${analysis.trend}</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold">🎯 Suporte/Resistência</h4>
+                        <p>${analysis.supportResistance}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateRiskTab(analysis) {
+            const content = document.getElementById('riskContent');
+            content.innerHTML = `
+                <div class="space-y-4">
+                    <div>
+                        <h4 class="font-semibold">⚠️ Score de Risco</h4>
+                        <p>${Math.round(analysis.score * 100)}%</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold">🛡️ Nível de Risco</h4>
+                        <p>${analysis.riskLevel}</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold">📊 Volatilidade</h4>
+                        <p>${analysis.volatility}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateLLMTab(llmAnalysis) {
+            const content = document.getElementById('llmContent');
+            if (llmAnalysis) {
+                content.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="bg-purple-50 p-4 rounded-lg">
+                            <h4 class="font-semibold text-purple-800 mb-2">🤖 Análise com OpenAI GPT-4</h4>
+                            <div class="text-gray-700 whitespace-pre-wrap">${llmAnalysis}</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                content.innerHTML = `
+                    <div class="text-gray-500 text-center py-8">
+                        <p>Análise LLM não disponível</p>
+                        <p class="text-sm">Usando análise tradicional</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Helper functions
+        function showLoading() {
+            document.getElementById('loadingSection').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingSection').classList.add('hidden');
+        }
+
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorSection').classList.remove('hidden');
+        }
+
+        function hideError() {
+            document.getElementById('errorSection').classList.add('hidden');
+        }
+
+        function showResults() {
+            document.getElementById('resultsSection').classList.remove('hidden');
+        }
+
+        function hideResults() {
+            document.getElementById('resultsSection').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Fluxo Setor → Análise</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold mb-6">🧪 Teste de Fluxo Setor → Análise</h1>
+        
+        <div class="bg-white p-6 rounded-lg shadow mb-6">
+            <h2 class="text-xl font-semibold mb-4">1. Testar localStorage</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Ticker para testar:</label>
+                    <input type="text" id="testTicker" value="PETR4" class="px-3 py-2 border rounded-lg w-full">
+                </div>
+                <button onclick="testLocalStorage()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                    Testar localStorage
+                </button>
+                <div id="localStorageResult" class="mt-4 p-4 bg-gray-100 rounded-lg"></div>
+            </div>
+        </div>
+        
+        <div class="bg-white p-6 rounded-lg shadow mb-6">
+            <h2 class="text-xl font-semibold mb-4">2. Simular seleção de setor</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Setor:</label>
+                    <select id="sectorSelect" class="px-3 py-2 border rounded-lg w-full">
+                        <option value="Bancos">Bancos</option>
+                        <option value="Petróleo e Gás">Petróleo e Gás</option>
+                        <option value="Tecnologia">Tecnologia</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Empresa:</label>
+                    <select id="companySelect" class="px-3 py-2 border rounded-lg w-full">
+                        <option value="PETR4">PETR4 - Petrobras</option>
+                        <option value="ITUB4">ITUB4 - Itaú</option>
+                        <option value="VALE3">VALE3 - Vale</option>
+                    </select>
+                </div>
+                <button onclick="simulateSectorSelection()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                    Simular seleção
+                </button>
+                <div id="sectorResult" class="mt-4 p-4 bg-gray-100 rounded-lg"></div>
+            </div>
+        </div>
+        
+        <div class="bg-white p-6 rounded-lg shadow mb-6">
+            <h2 class="text-xl font-semibold mb-4">3. Verificar página de análise</h2>
+            <div class="space-y-4">
+                <button onclick="checkAnalysisPage()" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">
+                    Verificar página de análise
+                </button>
+                <div id="analysisResult" class="mt-4 p-4 bg-gray-100 rounded-lg"></div>
+            </div>
+        </div>
+        
+        <div class="bg-white p-6 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">4. Debug completo</h2>
+            <div class="space-y-4">
+                <button onclick="fullDebug()" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">
+                    Debug completo
+                </button>
+                <div id="debugResult" class="mt-4 p-4 bg-gray-100 rounded-lg font-mono text-sm"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function testLocalStorage() {
+            const ticker = document.getElementById('testTicker').value;
+            const result = document.getElementById('localStorageResult');
+            
+            try {
+                localStorage.setItem('selectedTicker', ticker);
+                const stored = localStorage.getItem('selectedTicker');
+                
+                result.innerHTML = `
+                    <div class="space-y-2">
+                        <p>✅ Armazenado: ${ticker}</p>
+                        <p>✅ Recuperado: ${stored}</p>
+                        <p>✅ Funciona: ${ticker === stored ? 'SIM' : 'NÃO'}</p>
+                    </div>
+                `;
+            } catch (error) {
+                result.innerHTML = `<p class="text-red-600">❌ Erro: ${error.message}</p>`;
+            }
+        }
+        
+        function simulateSectorSelection() {
+            const sector = document.getElementById('sectorSelect').value;
+            const company = document.getElementById('companySelect').value;
+            const result = document.getElementById('sectorResult');
+            
+            try {
+                localStorage.setItem('selectedTicker', company);
+                localStorage.setItem('selectedSector', sector);
+                
+                result.innerHTML = `
+                    <div class="space-y-2">
+                        <p>✅ Setor: ${sector}</p>
+                        <p>✅ Empresa: ${company}</p>
+                        <p>✅ Armazenado em localStorage</p>
+                        <p>🔄 Redirecionando em 2 segundos...</p>
+                    </div>
+                `;
+                
+                setTimeout(() => {
+                    window.location.href = 'analise-ai-enhanced.html';
+                }, 2000);
+                
+            } catch (error) {
+                result.innerHTML = `<p class="text-red-600">❌ Erro: ${error.message}</p>`;
+            }
+        }
+        
+        function checkAnalysisPage() {
+            const result = document.getElementById('analysisResult');
+            const selectedTicker = localStorage.getItem('selectedTicker');
+            
+            result.innerHTML = `
+                <div class="space-y-2">
+                    <p>📍 Página atual: ${window.location.href}</p>
+                    <p>🔍 selectedTicker: ${selectedTicker || 'NÃO ENCONTRADO'}</p>
+                    <p>📋 localStorage keys: ${Object.keys(localStorage).join(', ')}</p>
+                    <p>⏰ Timestamp: ${new Date().toISOString()}</p>
+                </div>
+            `;
+        }
+        
+        function fullDebug() {
+            const result = document.getElementById('debugResult');
+            
+            const debug = {
+                url: window.location.href,
+                timestamp: new Date().toISOString(),
+                localStorage: {
+                    keys: Object.keys(localStorage),
+                    selectedTicker: localStorage.getItem('selectedTicker'),
+                    selectedSector: localStorage.getItem('selectedSector')
+                },
+                sessionStorage: {
+                    keys: Object.keys(sessionStorage)
+                },
+                userAgent: navigator.userAgent
+            };
+            
+            result.innerHTML = `
+                <pre>${JSON.stringify(debug, null, 2)}</pre>
+            `;
+        }
+        
+        // Auto-check on page load
+        window.addEventListener('load', function() {
+            checkAnalysisPage();
+        });
+    </script>
+</body>
+</html>

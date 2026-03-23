@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚀 Análise de Ações B3 - Sistema Completo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .float-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+        <!-- Header -->
+        <header class="gradient-bg text-white p-8 rounded-lg mb-8 shadow-lg">
+            <div class="text-center">
+                <h1 class="text-4xl font-bold mb-4 float-animation">🚀 Análise de Ações B3</h1>
+                <p class="text-xl text-blue-100 mb-6">Sistema completo de análise financeira com IA avançada</p>
+                <div class="flex justify-center space-x-4 text-sm">
+                    <span class="bg-white/20 px-3 py-1 rounded-full">🤖 IA GPT-4</span>
+                    <span class="bg-white/20 px-3 py-1 rounded-full">📊 415+ Empresas</span>
+                    <span class="bg-white/20 px-3 py-1 rounded-full">🏭 25+ Setores</span>
+                    <span class="bg-white/20 px-3 py-1 rounded-full">📈 Análise em Tempo Real</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Features Grid -->
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Análise com IA -->
+            <div onclick="window.location.href='analise-ai-enhanced.html'" class="card bg-white p-6 rounded-lg shadow-lg">
+                <div class="text-center">
+                    <div class="feature-icon text-purple-600">🤖</div>
+                    <h3 class="text-xl font-semibold mb-3">Análise com IA Avançada</h3>
+                    <p class="text-gray-600 mb-4">Análise completa com OpenAI GPT-4 para insights profundos e recomendações inteligentes</p>
+                    <div class="space-y-2 text-sm text-gray-500">
+                        <div>✅ Preços alvo realistas</div>
+                        <div>✅ Análise contextual</div>
+                        <div>✅ Recomendações GPT-4</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Setores -->
+            <div onclick="window.location.href='setores-view.html'" class="card bg-white p-6 rounded-lg shadow-lg">
+                <div class="text-center">
+                    <div class="feature-icon text-blue-600">🏭</div>
+                    <h3 class="text-xl font-semibold mb-3">Análise por Setores</h3>
+                    <p class="text-gray-600 mb-4">Navegue por 25+ setores econômicos e descubra oportunidades por segmento</p>
+                    <div class="space-y-2 text-sm text-gray-500">
+                        <div>✅ 25+ setores organizados</div>
+                        <div>✅ Filtro por categoria</div>
+                        <div>✅ Comparativo setorial</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Análise Completa -->
+            <div onclick="window.location.href='analise-complete.html'" class="card bg-white p-6 rounded-lg shadow-lg">
+                <div class="text-center">
+                    <div class="feature-icon text-green-600">📈</div>
+                    <h3 class="text-xl font-semibold mb-3">Análise Completa</h3>
+                    <p class="text-gray-600 mb-4">Análise tradicional completa com indicadores técnicos e fundamentalistas</p>
+                    <div class="space-y-2 text-sm text-gray-500">
+                        <div>✅ Indicadores técnicos</div>
+                        <div>✅ Análise fundamentalista</div>
+                        <div>✅ Gráficos interativos</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Database -->
+            <div onclick="window.location.href='analise-complete.html'" class="card bg-white p-6 rounded-lg shadow-lg">
+                <div class="text-center">
+                    <div class="feature-icon text-orange-600">📊</div>
+                    <h3 class="text-xl font-semibold mb-3">Database B3</h3>
+                    <p class="text-gray-600 mb-4">Acesso completo ao database com 415+ empresas listadas na B3</p>
+                    <div class="space-y-2 text-sm text-gray-500">
+                        <div>✅ 415+ empresas</div>
+                        <div>✅ Dados atualizados</div>
+                        <div>✅ Busca avançada</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Teste -->
+            <div onclick="window.location.href='test-flow.html'" class="card bg-white p-6 rounded-lg shadow-lg">
+                <div class="text-center">
+                    <div class="feature-icon text-red-600">🧪</div>
+                    <h3 class="text-xl font-semibold mb-3">Teste do Sistema</h3>
+                    <p class="text-gray-600 mb-4">Página de teste para verificar todas as funcionalidades do sistema</p>
+                    <div class="space-y-2 text-sm text-gray-500">
+                        <div>✅ Debug completo</div>
+                        <div>✅ Verificação de fluxos</div>
+                        <div>✅ Teste de APIs</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sobre -->
+            <div class="card bg-white p-6 rounded-lg shadow-lg">
+                <div class="text-center">
+                    <div class="feature-icon text-indigo-600">ℹ️</div>
+                    <h3 class="text-xl font-semibold mb-3">Sobre o Sistema</h3>
+                    <p class="text-gray-600 mb-4">Sistema profissional de análise de ações com tecnologia de ponta</p>
+                    <div class="space-y-2 text-sm text-gray-500">
+                        <div>✅ IA avançada</div>
+                        <div>✅ Interface moderna</div>
+                        <div>✅ Código aberto</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Section -->
+        <div class="bg-white p-6 rounded-lg shadow-lg mb-8">
+            <h2 class="text-2xl font-bold text-center mb-6">📊 Estatísticas do Sistema</h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                <div class="p-4">
+                    <div class="text-3xl font-bold text-purple-600">415+</div>
+                    <div class="text-sm text-gray-600">Empresas</div>
+                </div>
+                <div class="p-4">
+                    <div class="text-3xl font-bold text-blue-600">25+</div>
+                    <div class="text-sm text-gray-600">Setores</div>
+                </div>
+                <div class="p-4">
+                    <div class="text-3xl font-bold text-green-600">5</div>
+                    <div class="text-sm text-gray-600">Modelos de IA</div>
+                </div>
+                <div class="p-4">
+                    <div class="text-3xl font-bold text-orange-600">24/7</div>
+                    <div class="text-sm text-gray-600">Disponibilidade</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center text-gray-600 py-8">
+            <p class="mb-2">🚀 Sistema de Análise de Ações B3 v2.0</p>
+            <p class="text-sm">Desenvolvido com IA avançada • Powered by OpenAI GPT-4</p>
+            <div class="mt-4 space-x-4">
+                <a href="https://github.com/caiopinheirobarbosa/analise-acoes-b3" target="_blank" class="text-blue-600 hover:underline">GitHub</a>
+                <span class="text-gray-400">•</span>
+                <span class="text-gray-600">Análise Financeira Profissional</span>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>

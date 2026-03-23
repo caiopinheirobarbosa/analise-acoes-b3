@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análise de Ações - Database B3 Completo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="b3-stocks-database-expanded.js"></script>
+    <style>
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .loading { 
+            border: 3px solid #f3f3f3; 
+            border-top: 3px solid #3498db; 
+            border-radius: 50%; 
+            width: 30px; 
+            height: 30px; 
+            animation: spin 1s linear infinite; 
+            margin: 0 auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .search-suggestion {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .search-suggestion::-webkit-scrollbar {
+            width: 6px;
+        }
+        .search-suggestion::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+        <!-- Header -->
+        <header class="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-6 rounded-lg mb-6 shadow-lg">
+            <h1 class="text-3xl font-bold text-center mb-2">📈 Análise de Ações B3</h1>
+            <p class="text-center text-blue-100">Database completo com 415+ empresas listadas</p>
+        </header>
+
+        <!-- Search Section -->
+        <div class="bg-white p-6 rounded-lg shadow mb-6">
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Buscar Empresa ou Ticker</label>
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        placeholder="Digite o ticker (PETR4) ou nome da empresa (Petrobras)..."
+                        class="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        autocomplete="off"
+                    >
+                    <i class="absolute right-3 top-3.5 text-gray-400">🔍</i>
+                </div>
+                <!-- Search Suggestions -->
+                <div id="searchSuggestions" class="absolute z-10 w-full bg-white border border-gray-300 rounded-lg shadow-lg mt-1 hidden search-suggestion">
+                    <!-- Suggestions will be inserted here -->
+                </div>
+            </div>
+            <div class="flex gap-4">
+                <button 
+                    onclick="analyzeStock()" 
+                    id="analyzeBtn"
+                    class="flex-1 bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition font-semibold"
+                >
+                    Analisar Ação
+                </button>
+                <button 
+                    onclick="showDatabase()" 
+                    class="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition font-semibold"
+                >
+                    Ver Database
+                </button>
+                <button 
+                    onclick="window.location.href='setores-view.html'" 
+                    class="bg-indigo-600 text-white px-6 py-3 rounded-lg hover:bg-indigo-700 transition font-semibold"
+                >
+                    🏭 Ver Setores
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading" class="hidden bg-white p-6 rounded-lg shadow mb-6 text-center">
+            <div class="loading mb-4"></div>
+            <p class="text-gray-600">Analisando empresa...</p>
+        </div>
+
+        <!-- Error -->
+        <div id="error" class="hidden bg-red-50 border border-red-200 p-4 rounded-lg mb-6">
+            <p class="text-red-800" id="errorMessage"></p>
+        </div>
+
+        <!-- Database View -->
+        <div id="databaseView" class="hidden">
+            <div class="bg-white p-6 rounded-lg shadow mb-6">
+                <h2 class="text-2xl font-bold mb-4">📊 Database B3 Completo</h2>
+                
+                <!-- Stats -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-blue-800">Total de Empresas</h3>
+                        <p class="text-2xl font-bold text-blue-600" id="totalStocks">0</p>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-green-800">Setores</h3>
+                        <p class="text-2xl font-bold text-green-600" id="totalSectors">0</p>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-purple-800">Top Setor</h3>
+                        <p class="text-lg font-bold text-purple-600" id="topSector">-</p>
+                    </div>
+                </div>
+
+                <!-- Sector Filter -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Filtrar por Setor</label>
+                    <select id="sectorFilter" onchange="filterBySector()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Todos os Setores</option>
+                    </select>
+                </div>
+
+                <!-- Stock List -->
+                <div id="stockList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Stocks will be inserted here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Result -->
+        <div id="result" class="hidden">
+            <!-- Stock Info -->
+            <div class="bg-white p-6 rounded-lg shadow mb-6">
+                <h2 class="text-2xl font-bold mb-4" id="stockName">-</h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="text-center">
+                        <p class="text-sm text-gray-600">Preço</p>
+                        <p class="text-lg font-bold" id="price">-</p>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-sm text-gray-600">Variação</p>
+                        <p class="text-lg font-bold" id="change">-</p>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-sm text-gray-600">Volume</p>
+                        <p class="text-lg font-bold" id="volume">-</p>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-sm text-gray-600">Market Cap</p>
+                        <p class="text-lg font-bold" id="marketCap">-</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dividendos Block -->
+            <div id="dividendBlock" class="hidden bg-gradient-to-r from-green-50 to-blue-50 p-6 rounded-lg shadow mb-6 border border-green-200">
+                <h3 class="text-lg font-bold mb-4 text-green-800">💰 Dividendos e Proventos</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Dividend Yield -->
+                    <div class="bg-white p-4 rounded-lg text-center">
+                        <div class="text-sm text-gray-600 mb-1">Dividend Yield</div>
+                        <div class="text-2xl font-bold text-green-600" id="dividendYield">-</div>
+                        <div class="text-xs text-gray-500">Ao ano</div>
+                    </div>
+                    
+                    <!-- Último Dividendo -->
+                    <div class="bg-white p-4 rounded-lg text-center">
+                        <div class="text-sm text-gray-600 mb-1">Último Dividendo</div>
+                        <div class="text-xl font-bold text-blue-600" id="lastDividend">-</div>
+                        <div class="text-xs text-gray-500" id="lastDividendDate">-</div>
+                    </div>
+                    
+                    <!-- Próximo Dividendo -->
+                    <div class="bg-white p-4 rounded-lg text-center">
+                        <div class="text-sm text-gray-600 mb-1">Próximo Dividendo Estimado</div>
+                        <div class="text-xl font-bold text-purple-600" id="nextDividend">-</div>
+                        <div class="text-xs text-gray-500" id="nextDividendDate">-</div>
+                    </div>
+                    
+                    <!-- Pagamentos Anuais -->
+                    <div class="bg-white p-4 rounded-lg text-center">
+                        <div class="text-sm text-gray-600 mb-1">Pagamentos/Ano</div>
+                        <div class="text-xl font-bold text-orange-600" id="paymentsPerYear">-</div>
+                        <div class="text-xs text-gray-500">Frequência</div>
+                    </div>
+                </div>
+                
+                <!-- Histórico de Dividendos -->
+                <div class="mt-4 bg-white p-4 rounded-lg">
+                    <h4 class="font-semibold text-gray-800 mb-3">📊 Histórico de Dividendos</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <div class="text-sm text-gray-600 mb-2">Últimos 12 meses</div>
+                            <div class="space-y-1" id="dividendHistory12m">
+                                <!-- History will be inserted here -->
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-sm text-gray-600 mb-2">Projeção 2024</div>
+                            <div class="bg-blue-50 p-3 rounded">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm">Total Estimado:</span>
+                                    <span class="font-bold text-blue-600" id="projectedDividends">-</span>
+                                </div>
+                                <div class="flex justify-between items-center mt-1">
+                                    <span class="text-sm">Yield Projetado:</span>
+                                    <span class="font-bold text-green-600" id="projectedYield">-</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Comparação com Setor -->
+                <div class="mt-4 bg-white p-4 rounded-lg">
+                    <h4 class="font-semibold text-gray-800 mb-3">📈 Comparação com o Setor</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="text-center">
+                            <div class="text-sm text-gray-600">Yield da Empresa</div>
+                            <div class="text-lg font-bold text-green-600" id="companyYield">-</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-sm text-gray-600">Média do Setor</div>
+                            <div class="text-lg font-bold text-gray-600" id="sectorYield">-</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-sm text-gray-600">Diferença</div>
+                            <div class="text-lg font-bold" id="yieldDifference">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="bg-white rounded-lg shadow">
+                <div class="flex flex-wrap border-b">
+                    <button onclick="showTab('overview')" class="tab-btn px-4 py-3 border-b-2 border-blue-600 text-blue-600 font-medium" data-tab="overview">
+                        📊 Visão Geral
+                    </button>
+                    <button onclick="showTab('fundamental')" class="tab-btn px-4 py-3 border-b-2 border-transparent text-gray-600 hover:text-gray-800" data-tab="fundamental">
+                        💰 Fundamentalista
+                    </button>
+                    <button onclick="showTab('technical')" class="tab-btn px-4 py-3 border-b-2 border-transparent text-gray-600 hover:text-gray-800" data-tab="technical">
+                        📈 Técnico
+                    </button>
+                    <button onclick="showTab('geopolitical')" class="tab-btn px-4 py-3 border-b-2 border-transparent text-gray-600 hover:text-gray-800" data-tab="geopolitical">
+                        🌍 Geopolítica
+                    </button>
+                    <button onclick="showTab('economic')" class="tab-btn px-4 py-3 border-b-2 border-transparent text-gray-600 hover:text-gray-800" data-tab="economic">
+                        🌎 Economia
+                    </button>
+                    <button onclick="showTab('recommendation')" class="tab-btn px-4 py-3 border-b-2 border-transparent text-gray-600 hover:text-gray-800" data-tab="recommendation">
+                        🎯 Recomendação
+                    </button>
+                </div>
+
+                <div class="p-6">
+                    <!-- Overview Tab -->
+                    <div id="overview" class="tab-content active">
+                        <h3 class="text-lg font-bold mb-4">📊 Visão Geral</h3>
+                        <div id="overviewContent" class="space-y-4">
+                            <!-- Content will be inserted here -->
+                        </div>
+                    </div>
+
+                    <!-- Fundamental Tab -->
+                    <div id="fundamental" class="tab-content">
+                        <h3 class="text-lg font-bold mb-4">💰 Análise Fundamentalista</h3>
+                        <div id="fundamentalContent" class="space-y-4">
+                            <!-- Content will be inserted here -->
+                        </div>
+                    </div>
+
+                    <!-- Technical Tab -->
+                    <div id="technical" class="tab-content">
+                        <h3 class="text-lg font-bold mb-4">📈 Análise Técnica</h3>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div id="technicalContent" class="space-y-4">
+                                <!-- Content will be inserted here -->
+                            </div>
+                            <div>
+                                <canvas id="chart" width="400" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Geopolitical Tab -->
+                    <div id="geopolitical" class="tab-content">
+                        <h3 class="text-lg font-bold mb-4">🌍 Análise Geopolítica</h3>
+                        <div id="geopoliticalContent" class="space-y-4">
+                            <!-- Content will be inserted here -->
+                        </div>
+                    </div>
+
+                    <!-- Economic Tab -->
+                    <div id="economic" class="tab-content">
+                        <h3 class="text-lg font-bold mb-4">🌎 Análise Econômica Mundial</h3>
+                        <div id="economicContent" class="space-y-4">
+                            <!-- Content will be inserted here -->
+                        </div>
+                    </div>
+
+                    <!-- Recommendation Tab -->
+                    <div id="recommendation" class="tab-content">
+                        <h3 class="text-lg font-bold mb-4">🎯 Recomendação Final</h3>
+                        <div id="recommendationContent" class="space-y-4">
+                            <!-- Content will be inserted here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Database de preços mock para empresas principais
+        const MOCK_PRICES = {
+            'PETR3': { price: 37.85, change: 1.2, volume: 28500000, marketCap: 497000000000, pe: 5.8, roe: 18.5, dividend: 12.3 },
+            'PETR4': { price: 37.85, change: 1.2, volume: 28500000, marketCap: 497000000000, pe: 5.8, roe: 18.5, dividend: 12.3 },
+            'VALE3': { price: 68.42, change: -0.8, volume: 18600000, marketCap: 134500000000, pe: 6.2, roe: 22.1, dividend: 8.7 },
+            'ITUB3': { price: 32.15, change: 0.5, volume: 22300000, marketCap: 289000000000, pe: 9.4, roe: 16.8, dividend: 4.2 },
+            'ITUB4': { price: 32.15, change: 0.5, volume: 22300000, marketCap: 289000000000, pe: 9.4, roe: 16.8, dividend: 4.2 },
+            'BBDC3': { price: 16.78, change: -0.3, volume: 19800000, marketCap: 167000000000, pe: 8.7, roe: 14.2, dividend: 5.1 },
+            'BBDC4': { price: 16.78, change: -0.3, volume: 19800000, marketCap: 167000000000, pe: 8.7, roe: 14.2, dividend: 5.1 },
+            'BBAS3': { price: 52.34, change: 0.8, volume: 15600000, marketCap: 345000000000, pe: 7.2, roe: 15.3, dividend: 6.4 },
+            'SANB3': { price: 29.45, change: 0.2, volume: 14200000, marketCap: 198000000000, pe: 10.1, roe: 13.8, dividend: 4.8 },
+            'SANB4': { price: 29.45, change: 0.2, volume: 14200000, marketCap: 198000000000, pe: 10.1, roe: 13.8, dividend: 4.8 },
+            'ABEV3': { price: 13.45, change: 0.2, volume: 12400000, marketCap: 267000000000, pe: 18.5, roe: 12.3, dividend: 6.8 },
+            'MGLU3': { price: 2.89, change: -1.5, volume: 45000000, marketCap: 45000000000, pe: 25.6, roe: 8.2, dividend: 0.0 },
+            'B3SA3': { price: 12.34, change: 0.7, volume: 8900000, marketCap: 67000000000, pe: 15.3, roe: 18.7, dividend: 3.2 },
+            'WEGE3': { price: 35.67, change: 1.1, volume: 7800000, marketCap: 89000000000, pe: 22.4, roe: 19.5, dividend: 2.8 },
+            'GGBR3': { price: 28.90, change: -0.6, volume: 12300000, marketCap: 45000000000, pe: 8.9, roe: 11.2, dividend: 7.3 },
+            'GGBR4': { price: 28.90, change: -0.6, volume: 12300000, marketCap: 45000000000, pe: 8.9, roe: 11.2, dividend: 7.3 },
+            'CSNA3': { price: 15.67, change: 0.4, volume: 9800000, marketCap: 34000000000, pe: 12.3, roe: 9.8, dividend: 5.6 },
+            'BRFS3': { price: 24.56, change: 0.3, volume: 11200000, marketCap: 78000000000, pe: 16.7, roe: 10.5, dividend: 4.2 },
+            'JBSS3': { price: 31.23, change: 0.8, volume: 8700000, marketCap: 123000000000, pe: 14.5, roe: 13.2, dividend: 3.8 },
+            'EQTL3': { price: 8.45, change: -0.2, volume: 6700000, marketCap: 23000000000, pe: 19.8, roe: 7.5, dividend: 6.1 },
+            'LREN3': { price: 19.78, change: 1.3, volume: 5600000, marketCap: 89000000000, pe: 21.3, roe: 16.7, dividend: 2.4 },
+            'SUZB3': { price: 42.12, change: -0.5, volume: 7800000, marketCap: 145000000000, pe: 17.8, roe: 14.3, dividend: 5.2 },
+            'NTCO3': { price: 7.89, change: -0.8, volume: 23400000, marketCap: 45000000000, pe: 28.9, roe: 6.7, dividend: 0.0 },
+            'HAPV3': { price: 23.45, change: 0.6, volume: 12300000, marketCap: 67000000000, pe: 24.5, roe: 11.8, dividend: 1.2 },
+            'RADL3': { price: 21.34, change: 0.9, volume: 8900000, marketCap: 156000000000, pe: 31.2, roe: 17.5, dividend: 0.8 },
+            'CIEL3': { price: 3.45, change: -0.3, volume: 45600000, marketCap: 23000000000, pe: 45.6, roe: 5.4, dividend: 0.0 },
+            'ENBR3': { price: 45.67, change: 1.4, volume: 6700000, marketCap: 234000000000, pe: 11.2, roe: 15.8, dividend: 7.8 },
+            'ELET3': { price: 38.90, change: 0.2, volume: 8900000, marketCap: 167000000000, pe: 13.4, roe: 12.7, dividend: 6.3 },
+            'EGIE3': { price: 41.23, change: -0.4, volume: 5600000, marketCap: 145000000000, pe: 15.6, roe: 14.2, dividend: 5.9 },
+            'CMIG4': { price: 12.89, change: 0.1, volume: 7800000, marketCap: 67000000000, pe: 18.9, roe: 8.9, dividend: 4.5 },
+            'CPLE6': { price: 35.67, change: 0.7, volume: 4500000, marketCap: 89000000000, pe: 16.7, roe: 13.4, dividend: 5.6 },
+            'SANB11': { price: 29.45, change: 0.2, volume: 14200000, marketCap: 198000000000, pe: 10.1, roe: 13.8, dividend: 4.8 },
+            'BBAS3': { price: 52.34, change: 0.8, volume: 15600000, marketCap: 345000000000, pe: 7.2, roe: 15.3, dividend: 6.4 },
+            'SLCE3': { price: 18.76, change: -0.5, volume: 3400000, marketCap: 23000000000, pe: 22.3, roe: 9.7, dividend: 3.2 },
+            'MRFG3': { price: 26.78, change: 0.4, volume: 5600000, marketCap: 45000000000, pe: 19.8, roe: 11.3, dividend: 2.8 },
+            'TOTS3': { price: 15.34, change: 1.2, volume: 6700000, marketCap: 34000000000, pe: 28.7, roe: 16.5, dividend: 1.5 },
+            'BPAC11': { price: 14.56, change: -0.7, volume: 12300000, marketCap: 45000000000, pe: 34.5, roe: 7.8, dividend: 0.0 },
+            'IRBR3': { price: 8.90, change: -0.3, volume: 23400000, marketCap: 23000000000, pe: 67.8, roe: 4.5, dividend: 0.0 },
+            'SULA11': { price: 11.23, change: 0.5, volume: 8900000, marketCap: 45000000000, pe: 45.6, roe: 6.7, dividend: 2.1 },
+            'YDUQ3': { price: 16.78, change: -1.2, volume: 12300000, marketCap: 34000000000, pe: 56.7, roe: 3.4, dividend: 0.0 },
+            'PRIO3': { price: 31.45, change: 0.8, volume: 6700000, marketCap: 23000000000, pe: 12.3, roe: 14.5, dividend: 4.7 },
+            'RENT3': { price: 67.89, change: 1.5, volume: 3400000, marketCap: 234000000000, pe: 18.9, roe: 17.8, dividend: 3.4 },
+            'CVCB3': { price: 4.56, change: -0.8, volume: 45600000, marketCap: 12000000000, pe: 89.7, roe: 2.3, dividend: 0.0 },
+            'AZUL3': { price: 19.34, change: 0.3, volume: 7800000, marketCap: 45000000000, pe: 34.5, roe: 5.6, dividend: 0.0 },
+            'GOLL3': { price: 12.45, change: -0.6, volume: 12300000, marketCap: 23000000000, pe: 67.8, roe: 1.2, dividend: 0.0 }
+        };
+
+        let currentStock = null;
+        let currentData = null;
+        let chart = null;
+        let searchTimeout = null;
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDatabaseStats();
+            setupSearch();
+            
+            // Check for selected ticker from sectors page
+            const selectedTicker = localStorage.getItem('selectedTicker');
+            if (selectedTicker) {
+                document.getElementById('searchInput').value = selectedTicker;
+                localStorage.removeItem('selectedTicker'); // Clear after use
+                // Auto-analyze after a short delay to ensure everything is loaded
+                setTimeout(() => {
+                    analyzeStock();
+                }, 500);
+            }
+        });
+
+        // Configurar busca
+        function setupSearch() {
+            const searchInput = document.getElementById('searchInput');
+            const suggestions = document.getElementById('searchSuggestions');
+            
+            searchInput.addEventListener('input', function() {
+                clearTimeout(searchTimeout);
+                const query = this.value.trim();
+                
+                if (query.length < 2) {
+                    suggestions.classList.add('hidden');
+                    return;
+                }
+                
+                searchTimeout = setTimeout(() => {
+                    searchStocks(query);
+                }, 300);
+            });
+            
+            searchInput.addEventListener('focus', function() {
+                if (this.value.trim().length >= 2) {
+                    searchStocks(this.value.trim());
+                }
+            });
+            
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('#searchInput') && !e.target.closest('#searchSuggestions')) {
+                    suggestions.classList.add('hidden');
+                }
+            });
+        }
+
+        // Buscar ações
+        function searchStocks(query) {
+            const suggestions = document.getElementById('searchSuggestions');
+            const results = [];
+            
+            // Buscar por ticker
+            const tickerMatch = B3StocksDatabaseExpanded.getAllStocks().filter(stock => 
+                stock.ticker.toLowerCase().includes(query.toLowerCase())
+            ).slice(0, 5);
+            
+            // Buscar por nome
+            const nameMatch = B3StocksDatabaseExpanded.searchByName(query).slice(0, 5);
+            
+            // Combinar resultados
+            const allResults = [...tickerMatch, ...nameMatch].slice(0, 10);
+            
+            if (allResults.length === 0) {
+                suggestions.innerHTML = '<div class="p-3 text-gray-500">Nenhuma empresa encontrada</div>';
+                suggestions.classList.remove('hidden');
+                return;
+            }
+            
+            suggestions.innerHTML = allResults.map(stock => `
+                <div class="p-3 hover:bg-gray-50 cursor-pointer border-b last:border-b-0" onclick="selectStock('${stock.ticker}')">
+                    <div class="font-semibold text-blue-600">${stock.ticker}</div>
+                    <div class="text-sm text-gray-600">${stock.name}</div>
+                    <div class="text-xs text-gray-500">${stock.sector}</div>
+                </div>
+            `).join('');
+            
+            suggestions.classList.remove('hidden');
+        }
+
+        // Selecionar ação
+        function selectStock(ticker) {
+            document.getElementById('searchInput').value = ticker;
+            document.getElementById('searchSuggestions').classList.add('hidden');
+            analyzeStock();
+        }
+
+        // Função principal de análise
+        function analyzeStock() {
+            const ticker = document.getElementById('searchInput').value.trim().toUpperCase();
+            
+            if (!ticker) {
+                showError('Digite um ticker ou nome da empresa');
+                return;
+            }
+
+            showLoading();
+            hideError();
+            hideDatabase();
+
+            // Simula delay de API
+            setTimeout(() => {
+                try {
+                    // Buscar no database
+                    const stockInfo = B3StocksDatabaseExpanded.getStock(ticker);
+                    
+                    if (!stockInfo) {
+                        showError(`Empresa não encontrada. Tente buscar pelo ticker ou nome completo.`);
+                        hideLoading();
+                        return;
+                    }
+
+                    // Obter dados de preço (mock ou real)
+                    const priceData = MOCK_PRICES[ticker] || generateMockPriceData();
+                    
+                    currentStock = ticker;
+                    currentData = { ...stockInfo, ...priceData };
+                    
+                    displayStockInfo();
+                    displayAnalysis();
+                    hideLoading();
+                    showResult();
+                    
+                } catch (error) {
+                    showError('Erro ao analisar ação: ' + error.message);
+                    hideLoading();
+                }
+            }, 800);
+        }
+
+        // Gerar dados mock para empresas sem preço
+        function generateMockPriceData() {
+            return {
+                price: Math.random() * 100 + 10,
+                change: (Math.random() - 0.5) * 5,
+                volume: Math.floor(Math.random() * 50000000),
+                marketCap: Math.floor(Math.random() * 500000000000),
+                pe: Math.random() * 30 + 5,
+                roe: Math.random() * 25 + 5,
+                dividend: Math.random() * 10
+            };
+        }
+
+        // Exibir informações da ação
+        function displayStockInfo() {
+            const data = currentData;
+            
+            document.getElementById('stockName').textContent = `${currentStock} - ${data.name}`;
+            document.getElementById('price').textContent = `R$ ${data.price.toFixed(2)}`;
+            document.getElementById('change').textContent = `${data.change >= 0 ? '+' : ''}${data.change.toFixed(2)}%`;
+            document.getElementById('change').className = `text-lg font-bold ${data.change >= 0 ? 'text-green-600' : 'text-red-600'}`;
+            document.getElementById('volume').textContent = formatVolume(data.volume);
+            document.getElementById('marketCap').textContent = formatMoney(data.marketCap);
+            
+            // Exibir informações de dividendos
+            displayDividendInfo(data);
+        }
+
+        // Exibir análises
+        function displayAnalysis() {
+            const data = currentData;
+            
+            // Overview
+            document.getElementById('overviewContent').innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-blue-800 mb-2">📋 Informações Gerais</h4>
+                        <p><strong>Setor:</strong> ${data.sector}</p>
+                        <p><strong>Tipo:</strong> ${data.type}</p>
+                        <p><strong>Preço Atual:</strong> R$ ${data.price.toFixed(2)}</p>
+                        <p><strong>Variação Dia:</strong> ${data.change >= 0 ? '+' : ''}${data.change.toFixed(2)}%</p>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-2">💰 Mercado</h4>
+                        <p><strong>Volume:</strong> ${formatVolume(data.volume)}</p>
+                        <p><strong>Market Cap:</strong> ${formatMoney(data.marketCap)}</p>
+                        <p><strong>Liquidez:</strong> ${data.volume > 20000000 ? 'Alta' : data.volume > 5000000 ? 'Média' : 'Baixa'}</p>
+                    </div>
+                </div>
+            `;
+
+            // Fundamental
+            const recommendation = getRecommendation(data);
+            document.getElementById('fundamentalContent').innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-yellow-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-yellow-800 mb-2">📊 Valuation</h4>
+                        <p><strong>P/L:</strong> ${data.pe.toFixed(1)}</p>
+                        <p><strong>Preço Justo:</strong> R$ ${(data.price * 0.8).toFixed(2)}</p>
+                        <p><strong>Desconto/Ágio:</strong> ${data.pe < 15 ? 'Desconto' : 'Ágio'}</p>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-purple-800 mb-2">💸 Rentabilidade</h4>
+                        <p><strong>ROE:</strong> ${data.roe.toFixed(1)}%</p>
+                        <p><strong>Dividend Yield:</strong> ${data.dividend.toFixed(1)}%</p>
+                        <p><strong>Qualidade:</strong> ${data.roe > 15 ? 'Excelente' : data.roe > 10 ? 'Boa' : 'Regular'}</p>
+                    </div>
+                    <div class="bg-red-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-red-800 mb-2">⚠️ Risco</h4>
+                        <p><strong>Beta:</strong> ${getBeta(data.sector)}</p>
+                        <p><strong>Volatilidade:</strong> ${getVolatility(data.sector)}</p>
+                        <p><strong>Risco Setor:</strong> ${getSectorRisk(data.sector)}</p>
+                    </div>
+                </div>
+            `;
+
+            // Technical
+            document.getElementById('technicalContent').innerHTML = `
+                <div class="space-y-4">
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <h4 class="font-semibold mb-2">📈 Indicadores Técnicos</h4>
+                        <p><strong>Tendência:</strong> ${data.change > 0 ? 'Alta' : 'Baixa'}</p>
+                        <p><strong>Momentum:</strong> ${Math.abs(data.change) > 1 ? 'Forte' : 'Moderado'}</p>
+                        <p><strong>Support:</strong> R$ ${(data.price * 0.95).toFixed(2)}</p>
+                        <p><strong>Resistance:</strong> R$ ${(data.price * 1.05).toFixed(2)}</p>
+                        <p><strong>RSI:</strong> ${Math.floor(Math.random() * 40 + 30)}</p>
+                    </div>
+                </div>
+            `;
+
+            // Geopolitical Analysis
+            document.getElementById('geopoliticalContent').innerHTML = getGeopoliticalAnalysis(data);
+
+            // Economic Analysis
+            document.getElementById('economicContent').innerHTML = getEconomicAnalysis(data);
+
+            // Recommendation
+            document.getElementById('recommendationContent').innerHTML = `
+                <div class="text-center">
+                    <div class="text-4xl font-bold mb-4 ${recommendation.color}">
+                        ${recommendation.text}
+                    </div>
+                    <div class="bg-gray-50 p-6 rounded-lg">
+                        <h4 class="font-semibold mb-4">📝 Justificativa</h4>
+                        <p class="text-left">${recommendation.reason}</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+                        <div class="text-center">
+                            <p class="text-sm text-gray-600">🎯 Preço Alvo</p>
+                            <p class="text-xl font-bold">R$ ${recommendation.target}</p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-sm text-gray-600">📈 Potencial</p>
+                            <p class="text-xl font-bold text-green-600">+${recommendation.potential}%</p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-sm text-gray-600">⏰ Horizonte</p>
+                            <p class="text-xl font-bold">12 meses</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Criar gráfico
+            createChart();
+        }
+
+        // Obter recomendação
+        function getRecommendation(data) {
+            const score = (data.roe > 15 ? 1 : 0) + 
+                         (data.pe < 15 ? 1 : 0) + 
+                         (data.dividend > 3 ? 1 : 0) +
+                         (data.change > 0 ? 1 : 0);
+
+            if (score >= 3) {
+                return {
+                    text: 'COMPRA FORTE',
+                    color: 'text-green-600',
+                    reason: 'Excelente fundamentos com ROE alto, P/L atrativo e bons dividendos. Empresa com sólida rentabilidade e bom momento de mercado.',
+                    target: (data.price * 1.2).toFixed(2),
+                    potential: '20'
+                };
+            } else if (score >= 2) {
+                return {
+                    text: 'COMPRA',
+                    color: 'text-blue-600',
+                    reason: 'Fundamentos sólidos com boa rentabilidade e valuation razoável. Oportunidade interessante para médio prazo.',
+                    target: (data.price * 1.1).toFixed(2),
+                    potential: '10'
+                };
+            } else {
+                return {
+                    text: 'ESPERA',
+                    color: 'text-yellow-600',
+                    reason: 'Aguardar melhor oportunidade de entrada ou melhora nos fundamentos. Avaliar se preço está atrativo.',
+                    target: data.price.toFixed(2),
+                    potential: '0'
+                };
+            }
+        }
+
+        // Funções auxiliares
+        function getBeta(sector) {
+            const betas = {
+                'Petróleo e Gás': '1.45',
+                'Mineração': '1.35',
+                'Bancos': '1.25',
+                'Energia Elétrica': '0.85',
+                'Varejo': '1.15',
+                'Construção Civil': '1.20',
+                'Tecnologia': '1.30'
+            };
+            return betas[sector] || '1.10';
+        }
+
+        function getVolatility(sector) {
+            const volatilities = {
+                'Petróleo e Gás': 'Alta',
+                'Mineração': 'Alta',
+                'Bancos': 'Média',
+                'Energia Elétrica': 'Baixa',
+                'Varejo': 'Média',
+                'Construção Civil': 'Alta',
+                'Tecnologia': 'Alta'
+            };
+            return volatilities[sector] || 'Média';
+        }
+
+        function getSectorRisk(sector) {
+            const risks = {
+                'Petróleo e Gás': 'Alto',
+                'Mineração': 'Alto',
+                'Bancos': 'Médio',
+                'Energia Elétrica': 'Baixo',
+                'Varejo': 'Médio',
+                'Construção Civil': 'Alto',
+                'Tecnologia': 'Alto'
+            };
+            return risks[sector] || 'Médio';
+        }
+
+        // Criar gráfico
+        function createChart() {
+            const ctx = document.getElementById('chart').getContext('2d');
+            
+            // Gerar dados mock para o gráfico
+            const days = 30;
+            const labels = [];
+            const prices = [];
+            const basePrice = currentData.price;
+            
+            for (let i = days; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                labels.push(date.toLocaleDateString('pt-BR', { month: 'short', day: 'numeric' }));
+                
+                // Simular variação de preços
+                const variation = (Math.random() - 0.5) * 0.1;
+                const price = basePrice * (1 + variation * (days - i) / days);
+                prices.push(price);
+            }
+
+            // Destruir gráfico anterior se existir
+            if (chart) {
+                chart.destroy();
+            }
+
+            // Criar novo gráfico
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Preço (R$)',
+                        data: prices,
+                        borderColor: 'rgb(59, 130, 246)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.1,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            ticks: {
+                                callback: function(value) {
+                                    return 'R$ ' + value.toFixed(2);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Database functions
+        function showDatabase() {
+            hideResult();
+            hideError();
+            document.getElementById('databaseView').classList.remove('hidden');
+            loadDatabaseStats();
+            loadStockList();
+        }
+
+        function hideDatabase() {
+            document.getElementById('databaseView').classList.add('hidden');
+        }
+
+        function loadDatabaseStats() {
+            const stats = B3StocksDatabaseExpanded.getStats();
+            document.getElementById('totalStocks').textContent = stats.totalStocks;
+            document.getElementById('totalSectors').textContent = stats.sectors.length;
+            document.getElementById('topSector').textContent = stats.topSectors[0][0];
+            
+            // Load sectors in filter
+            const sectorFilter = document.getElementById('sectorFilter');
+            sectorFilter.innerHTML = '<option value="">Todos os Setores</option>' +
+                stats.sectors.map(sector => `<option value="${sector}">${sector}</option>`).join('');
+        }
+
+        function loadStockList(sector = '') {
+            const stockList = document.getElementById('stockList');
+            const stocks = sector ? B3StocksDatabaseExpanded.getStocksBySector(sector) : B3StocksDatabaseExpanded.getAllStocks();
+            
+            stockList.innerHTML = stocks.slice(0, 50).map(stock => `
+                <div class="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition cursor-pointer" onclick="selectStock('${stock.ticker}')">
+                    <div class="font-semibold text-blue-600">${stock.ticker}</div>
+                    <div class="text-sm text-gray-800 font-medium">${stock.name}</div>
+                    <div class="text-xs text-gray-500">${stock.sector}</div>
+                    <div class="text-xs text-gray-400 mt-1">${stock.type}</div>
+                </div>
+            `).join('');
+        }
+
+        function filterBySector() {
+            const sector = document.getElementById('sectorFilter').value;
+            loadStockList(sector);
+        }
+
+        // UI Functions
+        function showTab(tabName) {
+            // Esconder todos
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remover classe ativa dos botões
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-blue-600', 'text-blue-600');
+                btn.classList.add('border-transparent', 'text-gray-600');
+            });
+            
+            // Mostrar tab selecionado
+            document.getElementById(tabName).classList.add('active');
+            
+            // Ativar botão
+            const activeBtn = document.querySelector(`[data-tab="${tabName}"]`);
+            activeBtn.classList.remove('border-transparent', 'text-gray-600');
+            activeBtn.classList.add('border-blue-600', 'text-blue-600');
+        }
+
+        function showLoading() {
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('analyzeBtn').disabled = true;
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('analyzeBtn').disabled = false;
+        }
+
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('error').classList.remove('hidden');
+        }
+
+        function hideError() {
+            document.getElementById('error').classList.add('hidden');
+        }
+
+        function showResult() {
+            document.getElementById('result').classList.remove('hidden');
+        }
+
+        function hideResult() {
+            document.getElementById('result').classList.add('hidden');
+        }
+
+        // Geopolitical Analysis Function
+        function getGeopoliticalAnalysis(data) {
+            const geopoliticalFactors = {
+                'Petróleo e Gás': {
+                    scenarios: [
+                        {
+                            title: 'Conflito no Oriente Médio',
+                            impact: 'Alto',
+                            description: 'Tensões crescentes podem elevar preços do petróleo, beneficiando produtoras como Petrobras.',
+                            probability: 'Média',
+                            timeframe: '6-12 meses'
+                        },
+                        {
+                            title: 'Transição Energética Global',
+                            impact: 'Médio',
+                            description: 'Mundança para energias renováveis pode afetar demanda de longo prazo.',
+                            probability: 'Alta',
+                            timeframe: '2-5 anos'
+                        }
+                    ],
+                    risks: ['Sanções internacionais', 'Regulamentação ambiental', 'Volatilidade de preços'],
+                    opportunities: ['Descobertas de novas reservas', 'Tecnologia de exploração', 'Mercados emergentes']
+                },
+                'Mineração': {
+                    scenarios: [
+                        {
+                            title: 'Guerra Comercial EUA-China',
+                            impact: 'Alto',
+                            description: 'Disputas comerciais afetam demanda de minérios, especialmente ferro e cobre.',
+                            probability: 'Média',
+                            timeframe: '12-24 meses'
+                        },
+                        {
+                            title: 'Descarbonização Global',
+                            impact: 'Alto',
+                            description: 'Demanda por minerais estratégicos (lítio, cobre) deve crescer.',
+                            probability: 'Alta',
+                            timeframe: '3-5 anos'
+                        }
+                    ],
+                    risks: ['Barreiras comerciais', 'Instabilidade política', 'Regulamentação ambiental'],
+                    opportunities: ['Minerais estratégicos', 'Tecnologia verde', 'Infraestrutura global']
+                },
+                'Bancos': {
+                    scenarios: [
+                        {
+                            title: 'Crise Financeira Global',
+                            impact: 'Alto',
+                            description: 'Possível crise nos mercados desenvolvidos pode afetar sistema financeiro.',
+                            probability: 'Baixa',
+                            timeframe: '12-18 meses'
+                        },
+                        {
+                            title: 'Digitalização Financeira',
+                            impact: 'Médio',
+                            description: 'Fintechs e criptomoedas desafiam modelo tradicional.',
+                            probability: 'Alta',
+                            timeframe: '2-3 anos'
+                        }
+                    ],
+                    risks: ['Crises sistêmicas', 'Regulamentação', 'Competition fintech'],
+                    opportunities: ['Digital banking', 'Mercados emergentes', 'Serviços premium']
+                },
+                'default': {
+                    scenarios: [
+                        {
+                            title: 'Instabilidade Política Global',
+                            impact: 'Médio',
+                            description: 'Eleições importantes e tensões geopolíticas afetam mercados.',
+                            probability: 'Média',
+                            timeframe: '6-12 meses'
+                        }
+                    ],
+                    risks: ['Volatilidade cambial', 'Inflação global', 'Crises comerciais'],
+                    opportunities: ['Mercados emergentes', 'Tecnologia', 'Sustentabilidade']
+                }
+            };
+
+            const sectorData = geopoliticalFactors[data.sector] || geopoliticalFactors.default;
+
+            return `
+                <div class="space-y-6">
+                    <!-- Cenários Geopolíticos -->
+                    <div class="bg-red-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-red-800 mb-3">🌍 Cenários Geopolíticos Relevantes</h4>
+                        <div class="space-y-3">
+                            ${sectorData.scenarios.map(scenario => `
+                                <div class="border-l-4 border-red-400 pl-4">
+                                    <h5 class="font-semibold text-red-700">${scenario.title}</h5>
+                                    <p class="text-sm text-gray-700 mt-1">${scenario.description}</p>
+                                    <div class="flex gap-4 mt-2 text-xs">
+                                        <span class="bg-red-100 px-2 py-1 rounded">Impacto: ${scenario.impact}</span>
+                                        <span class="bg-blue-100 px-2 py-1 rounded">Probabilidade: ${scenario.probability}</span>
+                                        <span class="bg-green-100 px-2 py-1 rounded">Horizonte: ${scenario.timeframe}</span>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Brasil: Contexto Geopolítico -->
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-3">🇧🇷 Brasil - Contexto Geopolítico</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <h5 class="font-semibold text-green-700 mb-2">🤡 Relações Internacionais</h5>
+                                <ul class="text-sm space-y-1">
+                                    <li>• Fortalecimento do BRICS</li>
+                                    <li>• Autonomia diplomática crescente</li>
+                                    <li>• Parcerias estratégicas com China e EUA</li>
+                                    <li>• Liderança na América Latina</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h5 class="font-semibold text-green-700 mb-2">⚡ Fatores de Influência</h5>
+                                <ul class="text-sm space-y-1">
+                                    <li>• Exportações de commodities</li>
+                                    <li>• Potencial energético</li>
+                                    <li>• Biodiversidade e recursos naturais</li>
+                                    <li>• Posição geográfica estratégica</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Riscos e Oportunidades -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-yellow-50 p-4 rounded-lg">
+                            <h4 class="font-semibold text-yellow-800 mb-2">⚠️ Riscos Geopolíticos</h4>
+                            <ul class="text-sm space-y-1">
+                                ${sectorData.risks.map(risk => `<li>• ${risk}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded-lg">
+                            <h4 class="font-semibold text-blue-800 mb-2">🎯 Oportunidades Geopolíticas</h4>
+                            <ul class="text-sm space-y-1">
+                                ${sectorData.opportunities.map(opp => `<li>• ${opp}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Impacto no Setor -->
+                    <div class="bg-purple-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-purple-800 mb-2">📊 Impacto no Setor ${data.sector}</h4>
+                        <div class="text-sm">
+                            <p class="mb-2">O cenário geopolítico atual apresenta:</p>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-center">
+                                <div class="bg-white p-2 rounded">
+                                    <div class="font-semibold text-red-600">Risco Moderado</div>
+                                    <div class="text-xs">Volatilidade esperada</div>
+                                </div>
+                                <div class="bg-white p-2 rounded">
+                                    <div class="font-semibold text-yellow-600">Oportunidades</div>
+                                    <div class="text-xs">Cenários favoráveis</div>
+                                </div>
+                                <div class="bg-white p-2 rounded">
+                                    <div class="font-semibold text-green-600">Resiliência</div>
+                                    <div class="text-xs">Capacidade de adaptação</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Economic Analysis Function
+        function getEconomicAnalysis(data) {
+            return `
+                <div class="space-y-6">
+                    <!-- Cenário Global -->
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-blue-800 mb-3">🌍 Cenário Econômico Global</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="text-center">
+                                <h5 class="font-semibold text-blue-700">🇺🇸 Estados Unidos</h5>
+                                <p class="text-sm mt-2">Fed mantém política restritiva</p>
+                                <p class="text-xs text-gray-600">Inflação: 3.2% | PIB: 2.1%</p>
+                                <div class="mt-2">
+                                    <span class="bg-yellow-100 px-2 py-1 rounded text-xs">Cauteloso</span>
+                                </div>
+                            </div>
+                            <div class="text-center">
+                                <h5 class="font-semibold text-blue-700">🇨🇳 China</h5>
+                                <p class="text-sm mt-2">Recuperação econômica lenta</p>
+                                <p class="text-xs text-gray-600">PIB: 4.8% | Setor imobiliário fraco</p>
+                                <div class="mt-2">
+                                    <span class="bg-red-100 px-2 py-1 rounded text-xs">Desafios</span>
+                                </div>
+                            </div>
+                            <div class="text-center">
+                                <h5 class="font-semibold text-blue-700">🇪🇺 Europa</h5>
+                                <p class="text-sm mt-2">Estagnação persistente</p>
+                                <p class="text-xs text-gray-600">PIB: 0.4% | Inflação: 2.8%</p>
+                                <div class="mt-2">
+                                    <span class="bg-yellow-100 px-2 py-1 rounded text-xs">Fragilidade</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Brasil - Economia -->
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-green-800 mb-3">🇧🇷 Economia Brasileira</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <h5 class="font-semibold text-green-700 mb-2">📈 Indicadores Atuais</h5>
+                                <div class="space-y-2 text-sm">
+                                    <div class="flex justify-between">
+                                        <span>PIB 2024:</span>
+                                        <span class="font-semibold">2.9%</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span>Inflação (IPCA):</span>
+                                        <span class="font-semibold">3.7%</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span>Selic:</span>
+                                        <span class="font-semibold">10.75%</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span>Câmbio:</span>
+                                        <span class="font-semibold">R$ 5.45/USD</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h5 class="font-semibold text-green-700 mb-2">🎯 Perspectivas</h5>
+                                <div class="space-y-2 text-sm">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-green-600">✓</span>
+                                        <span>PIB 2025: 3.2% projetado</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-green-600">✓</span>
+                                        <span>Inflação sob controle</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-yellow-600">!</span>
+                                        <span>Taxa de juros elevada</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-green-600">✓</span>
+                                        <span>Exportações em alta</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Commodities -->
+                    <div class="bg-yellow-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-yellow-800 mb-3">🌾 Mercado de Commodities</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-center">
+                            <div class="bg-white p-3 rounded">
+                                <h6 class="font-semibold">🛢️ Petróleo</h6>
+                                <p class="text-sm mt-1">USD 78/barril</p>
+                                <p class="text-xs text-green-600">+2.3% mês</p>
+                            </div>
+                            <div class="bg-white p-3 rounded">
+                                <h6 class="font-semibold">⛏️ Minério Ferro</h6>
+                                <p class="text-sm mt-1">USD 118/ton</p>
+                                <p class="text-xs text-red-600">-1.8% mês</p>
+                            </div>
+                            <div class="bg-white p-3 rounded">
+                                <h6 class="font-semibold">🌾 Soja</h6>
+                                <p class="text-sm mt-1">USD 13.5/bushel</p>
+                                <p class="text-xs text-green-600">+0.9% mês</p>
+                            </div>
+                            <div class="bg-white p-3 rounded">
+                                <h6 class="font-semibold">☕ Café</h6>
+                                <p class="text-sm mt-1">USD 195/lb</p>
+                                <p class="text-xs text-green-600">+4.2% mês</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Impacto no Setor -->
+                    <div class="bg-purple-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-purple-800 mb-3">📊 Impacto no Setor ${data.sector}</h4>
+                        <div class="space-y-3">
+                            <div class="bg-white p-3 rounded">
+                                <h5 class="font-semibold text-purple-700 mb-2">🎯 Fatores Positivos</h5>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-green-600">✓</span>
+                                        <span>Economia brasileira em expansão</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-green-600">✓</span>
+                                        <span>Demanda global por commodities</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-green-600">✓</span>
+                                        <span>Câmbio competitivo para exportações</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-green-600">✓</span>
+                                        <span>Inflação sob controle</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-white p-3 rounded">
+                                <h5 class="font-semibold text-purple-700 mb-2">⚠️ Desafios Econômicos</h5>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-red-600">!</span>
+                                        <span>Taxa de juros elevada</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-red-600">!</span>
+                                        <span>Volatilidade cambial</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-red-600">!</span>
+                                        <span>Desaceleração China</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-red-600">!</span>
+                                        <span>Riscos comerciais globais</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Projeções -->
+                    <div class="bg-indigo-50 p-4 rounded-lg">
+                        <h4 class="font-semibold text-indigo-800 mb-3">🔮 Projeções Econômicas</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                            <div class="bg-white p-3 rounded">
+                                <h6 class="font-semibold text-indigo-700">Curto Prazo</h6>
+                                <p class="text-sm mt-2">Estabilidade com volatilidade moderada</p>
+                                <div class="mt-2">
+                                    <span class="bg-blue-100 px-2 py-1 rounded text-xs">6 meses</span>
+                                </div>
+                            </div>
+                            <div class="bg-white p-3 rounded">
+                                <h6 class="font-semibold text-indigo-700">Médio Prazo</h6>
+                                <p class="text-sm mt-2">Recuperação gradual e crescimento sustentável</p>
+                                <div class="mt-2">
+                                    <span class="bg-green-100 px-2 py-1 rounded text-xs">12-24 meses</span>
+                                </div>
+                            </div>
+                            <div class="bg-white p-3 rounded">
+                                <h6 class="font-semibold text-indigo-700">Longo Prazo</h6>
+                                <p class="text-sm mt-2">Potencial de crescimento acelerado</p>
+                                <div class="mt-2">
+                                    <span class="bg-purple-100 px-2 py-1 rounded text-xs">3-5 anos</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Exibir informações de dividendos
+        function displayDividendInfo(data) {
+            const dividendData = getDividendData(currentStock, data);
+            
+            // Dividend Yield
+            document.getElementById('dividendYield').textContent = dividendData.yield + '%';
+            
+            // Último Dividendo
+            document.getElementById('lastDividend').textContent = `R$ ${dividendData.lastDividend.toFixed(2)}`;
+            document.getElementById('lastDividendDate').textContent = dividendData.lastDate;
+            
+            // Próximo Dividendo
+            document.getElementById('nextDividend').textContent = `R$ ${dividendData.nextDividend.toFixed(2)}`;
+            document.getElementById('nextDividendDate').textContent = dividendData.nextDate;
+            
+            // Pagamentos por ano
+            document.getElementById('paymentsPerYear').textContent = dividendData.paymentsPerYear;
+            
+            // Histórico de dividendos
+            const historyHtml = dividendData.history.map(div => `
+                <div class="flex justify-between items-center py-1 border-b border-gray-100">
+                    <span class="text-sm">${div.date}</span>
+                    <span class="font-semibold text-green-600">R$ ${div.value.toFixed(2)}</span>
+                </div>
+            `).join('');
+            document.getElementById('dividendHistory12m').innerHTML = historyHtml;
+            
+            // Projeção 2024
+            document.getElementById('projectedDividends').textContent = `R$ ${dividendData.projected2024.toFixed(2)}`;
+            document.getElementById('projectedYield').textContent = dividendData.projectedYield + '%';
+            
+            // Comparação com setor
+            document.getElementById('companyYield').textContent = dividendData.yield + '%';
+            document.getElementById('sectorYield').textContent = dividendData.sectorYield + '%';
+            const diff = dividendData.yield - dividendData.sectorYield;
+            const diffElement = document.getElementById('yieldDifference');
+            diffElement.textContent = (diff >= 0 ? '+' : '') + diff.toFixed(1) + '%';
+            diffElement.className = `text-lg font-bold ${diff >= 0 ? 'text-green-600' : 'text-red-600'}`;
+            
+            // Mostrar bloco de dividendos
+            document.getElementById('dividendBlock').classList.remove('hidden');
+        }
+
+        // Obter dados de dividendos
+        function getDividendData(ticker, data) {
+            const dividendDatabase = {
+                'PETR4': {
+                    yield: 12.3,
+                    lastDividend: 1.47,
+                    lastDate: '15/03/2024',
+                    nextDividend: 1.52,
+                    nextDate: '15/06/2024',
+                    paymentsPerYear: '4x',
+                    history: [
+                        { date: '15/03/2024', value: 1.47 },
+                        { date: '15/12/2023', value: 1.38 },
+                        { date: '15/09/2023', value: 1.42 },
+                        { date: '15/06/2023', value: 1.35 }
+                    ],
+                    projected2024: 5.88,
+                    sectorYield: 8.5
+                },
+                'VALE3': {
+                    yield: 8.7,
+                    lastDividend: 2.98,
+                    lastDate: '20/03/2024',
+                    nextDividend: 3.12,
+                    nextDate: '20/06/2024',
+                    paymentsPerYear: '4x',
+                    history: [
+                        { date: '20/03/2024', value: 2.98 },
+                        { date: '20/12/2023', value: 2.85 },
+                        { date: '20/09/2023', value: 2.91 },
+                        { date: '20/06/2023', value: 2.78 }
+                    ],
+                    projected2024: 11.88,
+                    sectorYield: 6.2
+                },
+                'ITUB4': {
+                    yield: 4.2,
+                    lastDividend: 0.34,
+                    lastDate: '10/03/2024',
+                    nextDividend: 0.36,
+                    nextDate: '10/06/2024',
+                    paymentsPerYear: '4x',
+                    history: [
+                        { date: '10/03/2024', value: 0.34 },
+                        { date: '10/12/2023', value: 0.32 },
+                        { date: '10/09/2023', value: 0.33 },
+                        { date: '10/06/2023', value: 0.31 }
+                    ],
+                    projected2024: 1.36,
+                    sectorYield: 5.1
+                },
+                'BBDC4': {
+                    yield: 5.1,
+                    lastDividend: 0.21,
+                    lastDate: '05/03/2024',
+                    nextDividend: 0.23,
+                    nextDate: '05/06/2024',
+                    paymentsPerYear: '4x',
+                    history: [
+                        { date: '05/03/2024', value: 0.21 },
+                        { date: '05/12/2023', value: 0.20 },
+                        { date: '05/09/2023', value: 0.19 },
+                        { date: '05/06/2023', value: 0.18 }
+                    ],
+                    projected2024: 0.86,
+                    sectorYield: 5.1
+                },
+                'ABEV3': {
+                    yield: 6.8,
+                    lastDividend: 0.23,
+                    lastDate: '12/03/2024',
+                    nextDividend: 0.25,
+                    nextDate: '12/06/2024',
+                    paymentsPerYear: '4x',
+                    history: [
+                        { date: '12/03/2024', value: 0.23 },
+                        { date: '12/12/2023', value: 0.21 },
+                        { date: '12/09/2023', value: 0.22 },
+                        { date: '12/06/2023', value: 0.20 }
+                    ],
+                    projected2024: 0.92,
+                    sectorYield: 4.5
+                },
+                'WEGE3': {
+                    yield: 2.8,
+                    lastDividend: 0.25,
+                    lastDate: '18/03/2024',
+                    nextDividend: 0.27,
+                    nextDate: '18/06/2024',
+                    paymentsPerYear: '4x',
+                    history: [
+                        { date: '18/03/2024', value: 0.25 },
+                        { date: '18/12/2023', value: 0.23 },
+                        { date: '18/09/2023', value: 0.24 },
+                        { date: '18/06/2023', value: 0.22 }
+                    ],
+                    projected2024: 1.00,
+                    sectorYield: 3.5
+                },
+                'GGBR4': {
+                    yield: 7.3,
+                    lastDividend: 0.21,
+                    lastDate: '22/03/2024',
+                    nextDividend: 0.23,
+                    nextDate: '22/06/2024',
+                    paymentsPerYear: '4x',
+                    history: [
+                        { date: '22/03/2024', value: 0.21 },
+                        { date: '22/12/2023', value: 0.19 },
+                        { date: '22/09/2023', value: 0.20 },
+                        { date: '22/06/2023', value: 0.18 }
+                    ],
+                    projected2024: 0.84,
+                    sectorYield: 5.8
+                },
+                'CSNA3': {
+                    yield: 5.6,
+                    lastDividend: 0.44,
+                    lastDate: '25/03/2024',
+                    nextDividend: 0.48,
+                    nextDate: '25/06/2024',
+                    paymentsPerYear: '4x',
+                    history: [
+                        { date: '25/03/2024', value: 0.44 },
+                        { date: '25/12/2023', value: 0.41 },
+                        { date: '25/09/2023', value: 0.43 },
+                        { date: '25/06/2023', value: 0.40 }
+                    ],
+                    projected2024: 1.76,
+                    sectorYield: 5.8
+                },
+                'BRFS3': {
+                    yield: 4.2,
+                    lastDividend: 0.10,
+                    lastDate: '28/03/2024',
+                    nextDividend: 0.12,
+                    nextDate: '28/06/2024',
+                    paymentsPerYear: '4x',
+                    history: [
+                        { date: '28/03/2024', value: 0.10 },
+                        { date: '28/12/2023', value: 0.09 },
+                        { date: '28/09/2023', value: 0.09 },
+                        { date: '28/06/2023', value: 0.08 }
+                    ],
+                    projected2024: 0.40,
+                    sectorYield: 3.8
+                },
+                'JBSS3': {
+                    yield: 3.8,
+                    lastDividend: 0.30,
+                    lastDate: '30/03/2024',
+                    nextDividend: 0.32,
+                    nextDate: '30/06/2024',
+                    paymentsPerYear: '4x',
+                    history: [
+                        { date: '30/03/2024', value: 0.30 },
+                        { date: '30/12/2023', value: 0.28 },
+                        { date: '30/09/2023', value: 0.29 },
+                        { date: '30/06/2023', value: 0.27 }
+                    ],
+                    projected2024: 1.20,
+                    sectorYield: 3.8
+                }
+            };
+            
+            const defaultData = {
+                yield: data.dividend || 2.5,
+                lastDividend: (data.price * (data.dividend || 2.5) / 100 / 4),
+                lastDate: '15/03/2024',
+                nextDividend: (data.price * (data.dividend || 2.5) / 100 / 4) * 1.05,
+                nextDate: '15/06/2024',
+                paymentsPerYear: '4x',
+                history: [
+                    { date: '15/03/2024', value: (data.price * (data.dividend || 2.5) / 100 / 4) },
+                    { date: '15/12/2023', value: (data.price * (data.dividend || 2.5) / 100 / 4) * 0.95 },
+                    { date: '15/09/2023', value: (data.price * (data.dividend || 2.5) / 100 / 4) * 0.98 },
+                    { date: '15/06/2023', value: (data.price * (data.dividend || 2.5) / 100 / 4) * 0.92 }
+                ],
+                projected2024: data.price * (data.dividend || 2.5) / 100,
+                sectorYield: getSectorAverageYield(data.sector)
+            };
+            
+            const dividendData = dividendDatabase[ticker] || defaultData;
+            dividendData.projectedYield = ((dividendData.projected2024 / data.price) * 100).toFixed(1);
+            
+            return dividendData;
+        }
+
+        // Obter média de yield por setor
+        function getSectorAverageYield(sector) {
+            const sectorYields = {
+                'Petróleo e Gás': 8.5,
+                'Mineração': 6.2,
+                'Bancos': 5.1,
+                'Energia Elétrica': 7.8,
+                'Varejo': 3.5,
+                'Bebidas': 4.5,
+                'Agroindústria': 3.8,
+                'Construção Civil': 2.8,
+                'Tecnologia': 1.5,
+                'Telecomunicações': 4.2,
+                'Siderurgia e Metalurgia': 5.8,
+                'Papel e Celulose': 6.5,
+                'Aviação': 0.5,
+                'Serviços Financeiros': 3.2,
+                'Saúde': 2.1,
+                'Educação': 1.8
+            };
+            
+            return sectorYields[sector] || 4.0;
+        }
+
+        // Utility functions
+        function formatVolume(volume) {
+            if (volume >= 1000000) {
+                return (volume / 1000000).toFixed(1) + 'M';
+            } else if (volume >= 1000) {
+                return (volume / 1000).toFixed(1) + 'K';
+            }
+            return volume.toString();
+        }
+
+        function formatMoney(value) {
+            if (value >= 1000000000) {
+                return 'R$ ' + (value / 1000000000).toFixed(1) + 'B';
+            } else if (value >= 1000000) {
+                return 'R$ ' + (value / 1000000).toFixed(1) + 'M';
+            }
+            return 'R$ ' + value.toLocaleString('pt-BR');
+        }
+
+        // Event listener para Enter
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                analyzeStock();
+            }
+        });
+    </script>
+</body>
+</html>
